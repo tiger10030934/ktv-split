@@ -1,6 +1,6 @@
 {
-  "name": "迪哥 KTV 分帳",
-  "short_name": "迪哥 KTV 分帳",
+  "name": "迪哥KTV分帳",
+  "short_name": "迪哥KTV分帳",
   "description": "唱歌結帳分錢計算機",
   "start_url": "./",
   "scope": "./",

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>迪哥 KTV 分帳</title>
+<title>迪哥KTV分帳</title>
 <meta name="description" content="唱歌結帳分錢計算機：晚到早走依時間分、個人點餐、服務費、低消、誰先付、一鍵貼到 LINE。">
 <meta name="theme-color" content="#1c1730">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="迪哥 KTV 分帳">
+<meta name="apple-mobile-web-app-title" content="迪哥KTV分帳">
 <style>
 :root{
   --bg:#f6f4fb;--card:#fff;--text:#1d1830;--muted:#6b6584;--line:#e4e0f0;
@@ -31,7 +31,7 @@ body{margin:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
   font-size:16px;line-height:1.45}
 .wrap{max-width:560px;margin:0 auto;padding:12px 16px 120px}
-header{display:flex;align-items:center;gap:8px;padding:8px 0 4px}
+header{display:flex;align-items:center;gap:6px;padding:8px 0 4px}
 header h1{font-size:20px;margin:0;flex:1;letter-spacing:.3px;white-space:nowrap;min-width:0}
 header button:not(.info-btn){padding:8px 10px;flex:none}
 header h1 span{background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -111,7 +111,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .dlg-h{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
 .dlg-h b{flex:1}
 .dlg-b{padding:8px 14px 14px;overflow:auto;max-height:calc(80vh - 56px)}
-.info-btn{width:34px;height:34px;padding:0;border-radius:50%;flex:none;font-weight:700;font-style:italic;font-family:Georgia,serif;
+.info-btn{width:24px;height:24px;font-size:13px;border-width:1.5px;padding:0;border-radius:50%;flex:none;font-weight:700;font-style:italic;font-family:Georgia,serif;
   background:transparent;border:1.5px solid var(--accent);color:var(--accent)}
 .info h3{font-size:15px;margin:16px 0 6px}
 .info h3:first-child{margin-top:8px}
@@ -125,7 +125,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <body>
 <div class="wrap">
   <header>
-    <h1>🎤 <span>迪哥 KTV 分帳</span></h1>
+    <h1>🎤 <span>迪哥KTV分帳</span></h1>
     <button data-act="openHist">紀錄</button>
     <button data-act="newBill">新帳單</button>
     <button class="info-btn" data-act="openInfo" aria-label="紀錄和新帳單是什麼？">i</button>
@@ -343,7 +343,7 @@ function render(){
   $('#app').innerHTML = `
   <div class="card">
     <div class="grid2">
-      <label class="f">店家 / 名稱<input data-sf="title" value="${esc(S.title)}" placeholder="例如：錢櫃林森"></label>
+      <label class="f">店家名稱<input data-sf="title" value="${esc(S.title)}" placeholder="例如：錢櫃林森"></label>
       <label class="f">日期<input type="date" data-sf="date" value="${esc(S.date)}"></label>
     </div>
   </div>
@@ -655,7 +655,7 @@ document.addEventListener('click', e => {
     case 'copyLink': copy(billLink(), '帳單連結已複製'); return;
     case 'share': {
       const text = buildText();
-      if (navigator.share) navigator.share({title: '迪哥 KTV 分帳', text, url: billLink()}).catch(() => {});
+      if (navigator.share) navigator.share({title: '迪哥KTV分帳', text, url: billLink()}).catch(() => {});
       else copy(text + '\n\n' + billLink(), '已複製（文字＋連結）');
       return;
     }
