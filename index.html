@@ -32,7 +32,8 @@ body{margin:0;background:var(--bg);color:var(--text);
   font-size:16px;line-height:1.45}
 .wrap{max-width:560px;margin:0 auto;padding:12px 16px 120px}
 header{display:flex;align-items:center;gap:8px;padding:8px 0 4px}
-header h1{font-size:22px;margin:0;flex:1;letter-spacing:.5px}
+header h1{font-size:20px;margin:0;flex:1;letter-spacing:.3px;white-space:nowrap;min-width:0}
+header button:not(.info-btn){padding:8px 10px;flex:none}
 header h1 span{background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 16px;margin:16px 0}
 .card h2{font-size:16px;margin:0 0 14px;display:flex;align-items:center;gap:8px}
@@ -110,6 +111,13 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .dlg-h{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
 .dlg-h b{flex:1}
 .dlg-b{padding:8px 14px 14px;overflow:auto;max-height:calc(80vh - 56px)}
+.info-btn{width:34px;height:34px;padding:0;border-radius:50%;flex:none;font-weight:700;font-style:italic;font-family:Georgia,serif;
+  background:transparent;border:1.5px solid var(--accent);color:var(--accent)}
+.info h3{font-size:15px;margin:16px 0 6px}
+.info h3:first-child{margin-top:8px}
+.info p{margin:4px 0;font-size:14px}
+.info ul{margin:4px 0;padding-left:20px;font-size:14px}
+.info li{margin:4px 0}
 .hist{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .hist .grow{cursor:pointer}
 </style>
@@ -120,6 +128,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <h1>🎤 <span>迪哥 KTV 分帳</span></h1>
     <button data-act="openHist">紀錄</button>
     <button data-act="newBill">新帳單</button>
+    <button class="info-btn" data-act="openInfo" aria-label="紀錄和新帳單是什麼？">i</button>
   </header>
   <div id="app"></div>
 </div>
@@ -131,7 +140,33 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 
 <dialog id="histDlg">
   <div class="dlg-h"><b>歷史紀錄</b><button class="icon" data-act="closeHist">✕</button></div>
-  <div class="dlg-b" id="histList"></div>
+  <div class="dlg-b">
+    <div class="small muted" style="padding:6px 0 4px">點一筆就能打開來看或修改，改完會更新同一筆。</div>
+    <div id="histList"></div>
+  </div>
+</dialog>
+
+<dialog id="infoDlg">
+  <div class="dlg-h"><b>怎麼用？</b><button class="icon" data-act="closeInfo">✕</button></div>
+  <div class="dlg-b info">
+    <h3>🧾 目前這張帳單</h3>
+    <p>你輸入的東西會<b>自動存著</b>，關掉網頁再打開都還在，不用按儲存。</p>
+
+    <h3>➕ 新帳單</h3>
+    <p>下一次唱歌時按這個，會清空畫面開始算新的一攤。</p>
+    <p>原本那張<b>不會消失</b>，會自動放進「紀錄」。</p>
+
+    <h3>📂 紀錄</h3>
+    <p>以前算過的帳單都在這裡，適合：</p>
+    <ul>
+      <li><b>事後修改</b>：朋友說哪裡算錯，點開那張改完，再重新貼到群組。</li>
+      <li><b>對帳</b>：有人問「上次我要付多少？」「我轉了沒？」可以回頭查。</li>
+    </ul>
+
+    <h3>🔒 別人看得到嗎？</h3>
+    <p>看不到。帳單和紀錄只存在<b>你自己這支手機的瀏覽器</b>裡。</p>
+    <p>只有你按「複製帳單連結」或「分享」傳出去的那一張，對方才看得到。</p>
+  </div>
 </dialog>
 <div id="toast"></div>
 
@@ -633,6 +668,8 @@ document.addEventListener('click', e => {
       break;
     case 'openHist': renderHistory(); $('#histDlg').showModal(); return;
     case 'closeHist': $('#histDlg').close(); return;
+    case 'openInfo': $('#infoDlg').showModal(); return;
+    case 'closeInfo': $('#infoDlg').close(); return;
     case 'loadHist': {
       const h = store.get('ktv.history', []), x = h[+b.dataset.i]; if (!x) return;
       saveHistory(true);
