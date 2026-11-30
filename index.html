@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>KTV 分帳</title>
+<title>迪哥 KTV 分帳</title>
 <meta name="description" content="唱歌結帳分錢計算機：晚到早走依時間分、個人點餐、服務費、低消、誰先付、一鍵貼到 LINE。">
 <meta name="theme-color" content="#1c1730">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="KTV 分帳">
+<meta name="apple-mobile-web-app-title" content="迪哥 KTV 分帳">
 <style>
 :root{
   --bg:#f6f4fb;--card:#fff;--text:#1d1830;--muted:#6b6584;--line:#e4e0f0;
@@ -111,7 +111,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <body>
 <div class="wrap">
   <header>
-    <h1>🎤 <span>KTV 分帳</span></h1>
+    <h1>🎤 <span>迪哥 KTV 分帳</span></h1>
     <button data-act="openHist">紀錄</button>
     <button data-act="newBill">新帳單</button>
   </header>
@@ -605,7 +605,7 @@ document.addEventListener('click', e => {
     case 'copyLink': copy(billLink(), '帳單連結已複製'); return;
     case 'share': {
       const text = buildText();
-      if (navigator.share) navigator.share({title: 'KTV 分帳', text, url: billLink()}).catch(() => {});
+      if (navigator.share) navigator.share({title: '迪哥 KTV 分帳', text, url: billLink()}).catch(() => {});
       else copy(text + '\n\n' + billLink(), '已複製（文字＋連結）');
       return;
     }
