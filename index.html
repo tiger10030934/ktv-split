@@ -66,7 +66,13 @@ label.f>input,label.f>select{margin-top:6px}
 .chip .x{opacity:.6;margin-left:4px}
 .item{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;display:flex;flex-direction:column;gap:12px}
 .item .row+.row{margin-top:0}
-.item .amt{width:44%;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.item-top{display:flex;gap:8px;align-items:flex-end}
+.item-top .amtw{width:38%;flex:none}
+.item-top .icon{padding-bottom:12px}
+.item .amt{text-align:right;font-variant-numeric:tabular-nums}
+.sub{font-size:13px;color:var(--muted);margin-bottom:6px}
+.seg.mini{flex:none}
+.seg.mini button{padding:6px 10px;font-size:13px;flex:none}
 .item .opts{flex-wrap:wrap;gap:12px}
 .item .opts select{width:auto;flex:1}
 .item .opts label{display:flex;align-items:center;gap:4px;font-size:14px;white-space:nowrap}
@@ -332,26 +338,32 @@ function render(){
 
   <div class="card">
     <h2><span class="n">2</span>帳單項目</h2>
-    <div class="small muted" style="margin:-6px 0 14px">金額可以直接打算式，例如 <b>180+220+90</b>。點名字選這項誰要分。</div>
+    <div class="small muted" style="margin:-6px 0 14px">收據上的每一筆各填一格：<b>填項目和金額 → 選要分給誰</b>。<br>金額可以直接打算式，例如 <b>180+220+90</b>。</div>
     ${S.items.map(it => {
       const parts = partsOf(it), all = it.parts === 'all';
       const v = num(it.amount);
       return `
       <div class="item" data-item="${it.id}">
-        <div class="row">
-          <input class="grow" data-f="name" value="${esc(it.name)}" placeholder="項目名稱">
-          <input class="amt" data-f="amount" inputmode="decimal" value="${esc(it.amount)}" placeholder="金額">
-          <button class="icon" data-act="delItem" aria-label="刪除">✕</button>
+        <div class="item-top">
+          <label class="f grow">項目<input data-f="name" value="${esc(it.name)}" placeholder="例如：啤酒、炸物"></label>
+          <label class="f amtw">金額<input class="amt" data-f="amount" inputmode="decimal" value="${esc(it.amount)}" placeholder="$0"></label>
+          <button class="icon" data-act="delItem" aria-label="刪除這個項目">✕</button>
         </div>
         <div class="calc">${isExpr(it.amount) ? (Number.isNaN(v) ? '算式看不懂' : '= $' + fmt(v)) : ''}</div>
-        <div class="row opts">
-          <select data-f="kind">${opt(kindOpts, it.kind)}</select>
-          ${S.showTimes ? `<select data-f="split">${opt([['equal','平均分'],['time','依時間分']], it.split)}</select>` : ''}
-          <label><input type="checkbox" data-f="fee" ${it.fee?'checked':''}>收服務費</label>
+        <div>
+          <div class="sub">要分給誰${all ? '' : `（${parts.length} 人）`}</div>
+          <div class="chips">
+            <button class="chip${all?' on':''}" data-act="allParts">全部人</button>
+            ${P.map(p => `<button class="chip${!all && parts.includes(p.id)?' on':''}" data-act="togglePart" data-pid="${p.id}">${esc(nameOf(p.id))}</button>`).join('')}
+          </div>
         </div>
-        <div class="chips">
-          <button class="chip${all?' on':''}" data-act="allParts">全部人</button>
-          ${P.map(p => `<button class="chip${!all && parts.includes(p.id)?' on':''}" data-act="togglePart" data-pid="${p.id}">${esc(nameOf(p.id))}</button>`).join('')}
+        <div class="row opts">
+          ${S.showTimes ? `<div class="seg mini">
+            <button class="${it.split!=='time'?'on':''}" data-act="setSplit" data-v="equal">平均分</button>
+            <button class="${it.split==='time'?'on':''}" data-act="setSplit" data-v="time">依待的時間分</button>
+          </div>` : ''}
+          <label><input type="checkbox" data-f="fee" ${it.fee?'checked':''}>要加服務費</label>
+          ${(num(S.minSpend) || 0) > 0 ? `<label><input type="checkbox" data-f="countMin" ${it.kind==='food'?'checked':''}>算進低消</label>` : ''}
         </div>
       </div>`; }).join('')}
     <div class="grid2">
@@ -370,7 +382,7 @@ function render(){
         <select data-sf="rounding">${opt([['yuan','到 1 元（總額剛好）'],['round10','四捨五入到 10 元'],['ceil10','無條件進位到 10 元']], S.rounding)}</select>
       </label>
     </div>
-    <div class="small muted" style="margin-top:8px">低消：「餐點飲料」加起來不到「低消 × 人數」時，差額會自動大家平分。</div>
+    <div class="small muted" style="margin-top:8px">低消：有勾「算進低消」的項目加起來不到「低消 × 人數」時，差額會自動大家平分。</div>
   </div>
 
   <div class="card">
@@ -536,8 +548,9 @@ function onField(e){
     save(); renderResults(); return;
   }
   if (f && iEl){
-    const it = S.items.find(x => x.id === iEl.dataset.item); it[f] = val;
-    if (f === 'kind'){ it.split = val === 'room' ? 'time' : 'equal'; save(); render(); return; }
+    const it = S.items.find(x => x.id === iEl.dataset.item);
+    if (f === 'countMin'){ it.kind = val ? 'food' : (it.kind === 'food' ? 'other' : it.kind); save(); renderResults(); return; }
+    it[f] = val;
     if (f === 'amount'){
       const v = num(val), c = iEl.querySelector('.calc');
       c.textContent = isExpr(val) ? (Number.isNaN(v) ? '算式看不懂' : '= $' + fmt(v)) : '';
@@ -561,6 +574,7 @@ document.addEventListener('change', e => {
   const el = e.target;
   if (isToggleLike(el)) return onField(e);
   if (el.dataset.f === 'name'){ rememberNames(); render(); }       // 名字打完才更新各處的名字
+  else if (el.dataset.sf === 'minSpend'){ render(); }               // 有低消才顯示「算進低消」
   else if (el.dataset.pf === 'paid'){ render(); }                  // 打完金額才顯示收款資訊欄
 });
 
@@ -601,6 +615,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'payMode': S.pay.mode = b.dataset.mode; break;
+    case 'setSplit': it.split = b.dataset.v; break;
     case 'copyText': copy(buildText(), '已複製，可以貼到 LINE 了'); return;
     case 'copyLink': copy(billLink(), '帳單連結已複製'); return;
     case 'share': {
