@@ -150,10 +150,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div class="dlg-h"><b>怎麼用？</b><button class="icon" data-act="closeInfo">✕</button></div>
   <div class="dlg-b info">
     <h3>🧾 目前這張帳單</h3>
-    <p>你輸入的東西會<b>自動存著</b>，關掉網頁再打開都還在，不用按儲存。</p>
+    <p>你輸入的東西會<b>自動存著</b>，唱到一半不小心關掉網頁，再打開都還在。</p>
+    <p>超過 <b>6 小時</b>沒動，下次打開會<b>自動換成空白的新帳單</b>，舊的會放進「紀錄」。</p>
 
     <h3>➕ 新帳單</h3>
-    <p>下一次唱歌時按這個，會清空畫面開始算新的一攤。</p>
+    <p>想馬上清空、開始算新的一攤時按這個（例如同一天續攤）。</p>
     <p>原本那張<b>不會消失</b>，會自動放進「紀錄」。</p>
 
     <h3>📂 紀錄</h3>
@@ -221,7 +222,8 @@ function newBill(){
 let S = store.get('ktv.current', null) || newBill();
 let friends = store.get('ktv.friends', []);
 let payInfoBook = store.get('ktv.payinfo', {});
-const save = () => store.set('ktv.current', S);
+const save = () => { S.updatedAt = Date.now(); store.set('ktv.current', S); };
+const FRESH_AFTER = 6 * 60 * 60 * 1000; // 超過 6 小時沒動 → 下次打開自動換新帳單
 
 const nameOf = id => { const i = S.people.findIndex(p => p.id === id); return i < 0 ? '?' : (S.people[i].name.trim() || `第${i+1}位`); };
 const partsOf = it => it.parts === 'all' ? S.people.map(p => p.id) : it.parts.filter(id => S.people.some(p => p.id === id));
@@ -686,6 +688,17 @@ document.addEventListener('click', e => {
   }
   save(); render();
 });
+
+/* ---------- 上一攤太久以前 → 自動開新帳單 ---------- */
+(function freshIfStale(){
+  if (Date.now() - (S.updatedAt || 0) < FRESH_AFTER) return;
+  const had = hasContent(S);
+  if (had) saveHistory(true);
+  const keep = S.pay && S.pay.mode;
+  S = newBill(); if (keep) S.pay.mode = keep;
+  save();
+  if (had) setTimeout(() => toast('上次的帳單已放進「紀錄」'), 300);
+})();
 
 /* ---------- 開啟分享連結 ---------- */
 (function loadFromHash(){
