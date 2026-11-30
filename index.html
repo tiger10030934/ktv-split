@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KTV 分帳</title>
+<meta name="description" content="唱歌結帳分錢計算機：晚到早走依時間分、個人點餐、服務費、低消、誰先付、一鍵貼到 LINE。">
+<meta name="theme-color" content="#1c1730">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KTV 分帳">
+<style>
+:root{
+  --bg:#f6f4fb;--card:#fff;--text:#1d1830;--muted:#6b6584;--line:#e4e0f0;
+  --accent:#6d3cff;--accent-2:#e8338a;--ok:#118a59;--warn:#a86400;--warn-bg:#fff4e0;
+  --chip:#efeaff;--chip-on:#6d3cff;--chip-on-text:#fff;--input:#faf9fd;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#120e20;--card:#1c1730;--text:#f1eefa;--muted:#a49dbd;--line:#2e2747;
+    --accent:#9b7bff;--accent-2:#ff5fa8;--ok:#3ccf8e;--warn:#ffb547;--warn-bg:#2f2414;
+    --chip:#2a2245;--chip-on:#8a66ff;--chip-on-text:#fff;--input:#161226;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  font-size:16px;line-height:1.45}
+.wrap{max-width:560px;margin:0 auto;padding:12px 16px 120px}
+header{display:flex;align-items:center;gap:8px;padding:8px 0 4px}
+header h1{font-size:22px;margin:0;flex:1;letter-spacing:.5px}
+header h1 span{background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.card h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2 .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px}
+input,select{font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-width:0;width:100%}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);padding:0}
+input[type=time]{padding:7px 6px}
+button{font:inherit;cursor:pointer;border:none;border-radius:10px;padding:9px 12px;background:var(--chip);color:var(--text)}
+button.primary{background:var(--accent);color:#fff;font-weight:600}
+button.ghost{background:transparent;border:1px dashed var(--line);color:var(--muted);width:100%}
+button.icon{padding:6px 10px;background:transparent;color:var(--muted);flex:none}
+button:active{transform:scale(.97)}
+.row{display:flex;gap:8px;align-items:center}
+.row+.row{margin-top:8px}
+.grow{flex:1}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label.f{display:block;font-size:13px;color:var(--muted)}
+label.f>input,label.f>select{margin-top:4px}
+.person{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.person:last-of-type{border-bottom:none}
+.person .name{flex:1}
+.person .t{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--muted);width:92px;flex:none}
+.person .t input{padding:6px 4px;font-size:14px}
+.friends{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{padding:6px 11px;border-radius:999px;font-size:14px;background:var(--chip);color:var(--text)}
+.chip.on{background:var(--chip-on);color:var(--chip-on-text)}
+.chip.add{border:1px dashed var(--line);background:transparent}
+.chip .x{opacity:.6;margin-left:4px}
+.item{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.item .amt{width:44%;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.item .opts{flex-wrap:wrap}
+.item .opts select{width:auto;flex:1}
+.item .opts label{display:flex;align-items:center;gap:4px;font-size:14px;white-space:nowrap}
+.calc{font-size:12px;color:var(--accent);text-align:right;min-height:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;background:transparent;padding:8px 4px;font-size:14px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600;color:var(--accent)}
+.toggle{display:flex;align-items:center;gap:8px;font-size:15px;margin:4px 0 8px}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:14px;margin:6px 0}
+.total{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.share{display:flex;align-items:baseline;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.share:last-child{border-bottom:none}
+.share .nm{flex:1;font-weight:600}
+.share .amtv{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+details.det{font-size:13px;color:var(--muted)}
+details.det summary{cursor:pointer;list-style:none}
+details.det summary::-webkit-details-marker{display:none}
+.det-row{display:flex;justify-content:space-between;padding:1px 0}
+.tf{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--chip);border-radius:10px;margin:6px 0;font-variant-numeric:tabular-nums}
+.tf .arrow{color:var(--accent)}
+.tf .a{margin-left:auto;font-weight:700}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.bar .tt{flex:1;line-height:1.2}
+.bar .tt b{font-size:20px;font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--text);color:var(--bg);
+  padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;white-space:nowrap}
+#toast.show{opacity:1}
+dialog{border:none;border-radius:16px;padding:0;width:min(520px,calc(100vw - 32px));max-height:80vh;background:var(--card);color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg-h{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.dlg-h b{flex:1}
+.dlg-b{padding:8px 14px 14px;overflow:auto;max-height:calc(80vh - 56px)}
+.hist{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.hist .grow{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎤 <span>KTV 分帳</span></h1>
+    <button data-act="openHist">紀錄</button>
+    <button data-act="newBill">新帳單</button>
+  </header>
+  <div id="app"></div>
+</div>
+
+<div class="bar"><div class="in">
+  <div class="tt"><span class="small muted">總額</span><br><b id="barTotal">$0</b> <span class="small muted" id="barSub"></span></div>
+  <button class="primary" data-act="copyText">複製結果貼 LINE</button>
+</div></div>
+
+<dialog id="histDlg">
+  <div class="dlg-h"><b>歷史紀錄</b><button class="icon" data-act="closeHist">✕</button></div>
+  <div class="dlg-b" id="histList"></div>
+</dialog>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ---------- utils ---------- */
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const toMin = t => { const [h, m] = String(t).split(':').map(Number); return h*60 + m; };
+
+// 金額可以打算式：180+220、120*3、1,200
+function num(str){
+  let s = String(str ?? '')
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[，,\s$＄元]/g, '').replace(/[×xX＊]/g, '*').replace(/[÷／]/g, '/')
+    .replace(/＋/g, '+').replace(/[－—]/g, '-').replace(/（/g,'(').replace(/）/g,')');
+  if (!s) return 0;
+  if (!/^[0-9+\-*/().]+$/.test(s)) return NaN;
+  try { const v = Function('"use strict";return (' + s + ')')(); return Number.isFinite(v) ? v : NaN; }
+  catch(e){ return NaN; }
+}
+const isExpr = s => /[+\-*/×xX＊÷]/.test(String(s ?? '').replace(/^-/, ''));
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ---------- state ---------- */
+function newPerson(name=''){ return {id: uid(), name, from: '', to: ''}; }
+function newBill(){
+  const a = newPerson(), b = newPerson();
+  return {
+    v: 1, id: uid(), title: '', date: today(),
+    showTimes: false, start: '', end: '',
+    feePct: '10', minSpend: '', receipt: '', rounding: 'yuan',
+    people: [a, b],
+    items: [
+      {id: uid(), name: '包廂費', amount: '', kind: 'room', split: 'time', fee: true, parts: 'all'},
+      {id: uid(), name: '餐點飲料', amount: '', kind: 'food', split: 'equal', fee: true, parts: 'all'}
+    ],
+    pay: {mode: 'single', payer: a.id, paid: {}, info: {}}
+  };
+}
+let S = store.get('ktv.current', null) || newBill();
+let friends = store.get('ktv.friends', []);
+let payInfoBook = store.get('ktv.payinfo', {});
+const save = () => store.set('ktv.current', S);
+
+const nameOf = id => { const i = S.people.findIndex(p => p.id === id); return i < 0 ? '?' : (S.people[i].name.trim() || `第${i+1}位`); };
+const partsOf = it => it.parts === 'all' ? S.people.map(p => p.id) : it.parts.filter(id => S.people.some(p => p.id === id));
+
+/* ---------- 計算 ---------- */
+function compute(s){
+  const P = s.people, ids = P.map(p => p.id);
+  const exact = {}, detail = {}; ids.forEach(id => { exact[id] = 0; detail[id] = []; });
+  const warns = [];
+  const fee = Math.max(0, num(s.feePct) || 0) / 100;
+
+  // 每個人待了幾分鐘
+  let mins = null;
+  if (s.showTimes){
+    if (s.start && s.end){
+      const st = toMin(s.start);
+      const rel = t => ((toMin(t) - st) % 1440 + 1440) % 1440; // 可以跨午夜
+      let dur = rel(s.end); if (dur === 0) dur = 1440;
+      mins = {};
+      P.forEach(p => {
+        let f = p.from ? rel(p.from) : 0; if (f > dur) f = 0;
+        let t = p.to ? rel(p.to) : dur; if (t > dur || (p.to && t === 0)) t = dur;
+        mins[p.id] = Math.max(0, t - f);
+      });
+    } else {
+      warns.push('有開「晚到/早走」，但還沒填包廂的開始和結束時間（目前先平均分）');
+    }
+  }
+
+  const lines = s.items.slice();
+  const food = s.items.filter(i => i.kind === 'food').reduce((a, i) => a + (num(i.amount) || 0), 0);
+  const ms = num(s.minSpend) || 0;
+  let minShort = 0;
+  if (ms > 0 && P.length){
+    minShort = ms * P.length - food;
+    if (minShort > 0) lines.push({id: '_min', name: '低消補差額', amount: String(minShort), kind: 'other', split: 'equal', fee: true, parts: 'all'});
+  }
+
+  let subtotal = 0, feeTotal = 0;
+  for (const it of lines){
+    const nm = it.name || '未命名項目';
+    const base = num(it.amount);
+    if (Number.isNaN(base)){ warns.push(`「${nm}」的金額看不懂`); continue; }
+    if (!base) continue;
+    const amt = base * (it.fee ? 1 + fee : 1);
+    const parts = it.id === '_min' ? ids : partsOf(it);
+    if (!parts.length){ warns.push(`「${nm}」還沒選要分給誰`); continue; }
+    subtotal += base; feeTotal += amt - base;
+    let w = parts.map(() => 1);
+    if (it.split === 'time' && mins){
+      const mw = parts.map(id => mins[id]);
+      if (mw.reduce((a, b) => a + b, 0) > 0) w = mw;
+    }
+    const W = w.reduce((a, b) => a + b, 0);
+    parts.forEach((id, k) => { const v = amt * w[k] / W; exact[id] += v; detail[id].push({name: nm, v, fee: it.fee && fee > 0}); });
+  }
+
+  const calcTotal = ids.reduce((a, id) => a + exact[id], 0);
+  let ratio = 1, adjust = 0;
+  const rc = num(s.receipt) || 0;
+  if (rc > 0 && calcTotal > 0 && Math.abs(rc - calcTotal) >= 0.5){
+    ratio = rc / calcTotal; adjust = rc - calcTotal;
+    ids.forEach(id => exact[id] *= ratio);
+  }
+  const billTotal = Math.round(calcTotal * ratio);
+
+  // 進位
+  const share = {};
+  if (s.rounding === 'ceil10'){
+    ids.forEach(id => { const e = Math.round(exact[id]*100)/100; share[id] = e > 0 ? Math.ceil(e/10)*10 : Math.round(e); });
+  } else if (s.rounding === 'round10'){
+    ids.forEach(id => share[id] = Math.round(exact[id]/10)*10);
+  } else { // 到元，總額剛好（最大餘數法）
+    const fl = ids.map(id => ({id, f: Math.floor(exact[id]), r: exact[id] - Math.floor(exact[id])}));
+    let left = billTotal - fl.reduce((a, x) => a + x.f, 0);
+    fl.sort((a, b) => b.r - a.r);
+    fl.forEach(x => { share[x.id] = x.f + (left > 0 ? 1 : 0); if (left > 0) left--; });
+  }
+  const collected = ids.reduce((a, id) => a + share[id], 0);
+
+  // 誰付錢 → 誰轉給誰
+  const mode = s.pay.mode, paid = {}, transfers = [];
+  ids.forEach(id => paid[id] = 0);
+  let payer = null;
+  if (mode === 'single'){
+    payer = ids.includes(s.pay.payer) ? s.pay.payer : ids[0];
+    if (payer){
+      paid[payer] = billTotal;
+      ids.forEach(id => { if (id !== payer && share[id] > 0) transfers.push({from: id, to: payer, amt: share[id]}); });
+    }
+  } else if (mode === 'multi'){
+    let paidSum = 0;
+    ids.forEach(id => { const v = Math.round(num(s.pay.paid[id]) || 0); paid[id] = v; paidSum += v; });
+    if (paidSum && paidSum !== billTotal) warns.push(`大家付的加總 $${fmt(paidSum)}，跟帳單 $${fmt(billTotal)} 差 $${fmt(paidSum - billTotal)}`);
+    const cr = ids.map(id => ({id, v: paid[id] - share[id]})).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+    const db = ids.map(id => ({id, v: share[id] - paid[id]})).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+    let i = 0, j = 0;
+    while (i < db.length && j < cr.length){
+      const a = Math.min(db[i].v, cr[j].v);
+      if (a > 0) transfers.push({from: db[i].id, to: cr[j].id, amt: a});
+      db[i].v -= a; cr[j].v -= a;
+      if (db[i].v <= 0) i++;
+      if (cr[j].v <= 0) j++;
+    }
+  }
+  return {exact, share, detail, mins, ratio, adjust, billTotal, collected, subtotal, feeTotal, minShort, transfers, paid, payer, warns};
+}
+
+/* ---------- 畫面 ---------- */
+const kindOpts = [['room','包廂費'],['food','餐點飲料'],['other','其他']];
+function opt(list, v){ return list.map(([k, t]) => `<option value="${k}"${k===v?' selected':''}>${t}</option>`).join(''); }
+
+function render(){
+  const P = S.people;
+  const inBill = new Set(P.map(p => p.name.trim()).filter(Boolean));
+  const fr = friends.filter(n => !inBill.has(n));
+  const multi = S.pay.mode === 'multi';
+
+  $('#app').innerHTML = `
+  <div class="card">
+    <div class="grid2">
+      <label class="f">店家 / 名稱<input data-sf="title" value="${esc(S.title)}" placeholder="例如：錢櫃林森"></label>
+      <label class="f">日期<input type="date" data-sf="date" value="${esc(S.date)}"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">1</span>誰有來（${P.length} 人）</h2>
+    <label class="toggle"><input type="checkbox" data-sf="showTimes" ${S.showTimes?'checked':''}> 有人晚到或早走（包廂費依時間分）</label>
+    ${S.showTimes ? `
+      <div class="grid2" style="margin-bottom:8px">
+        <label class="f">包廂開始<input type="time" data-sf="start" value="${esc(S.start)}"></label>
+        <label class="f">包廂結束<input type="time" data-sf="end" value="${esc(S.end)}"></label>
+      </div>
+      <div class="small muted">每個人的「到 / 走」空白就代表全程都在。</div>` : ''}
+    ${P.map((p, i) => `
+      <div class="person" data-person="${p.id}">
+        <input class="name" data-f="name" value="${esc(p.name)}" placeholder="第${i+1}位">
+        ${S.showTimes ? `
+          <label class="t">到<input type="time" data-f="from" value="${esc(p.from)}"></label>
+          <label class="t">走<input type="time" data-f="to" value="${esc(p.to)}"></label>` : ''}
+        <button class="icon" data-act="delPerson" aria-label="刪除">✕</button>
+      </div>`).join('')}
+    <div class="friends">
+      <button class="chip add" data-act="addPerson">＋ 加一個人</button>
+      ${fr.map(n => `<button class="chip" data-act="addFriend" data-name="${esc(n)}">＋${esc(n)}<span class="x" data-act="delFriend" data-name="${esc(n)}">×</span></button>`).join('')}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span>帳單項目</h2>
+    <div class="small muted" style="margin:-4px 0 10px">金額可以直接打算式，例如 <b>180+220+90</b>。點名字選這項誰要分。</div>
+    ${S.items.map(it => {
+      const parts = partsOf(it), all = it.parts === 'all';
+      const v = num(it.amount);
+      return `
+      <div class="item" data-item="${it.id}">
+        <div class="row">
+          <input class="grow" data-f="name" value="${esc(it.name)}" placeholder="項目名稱">
+          <input class="amt" data-f="amount" inputmode="decimal" value="${esc(it.amount)}" placeholder="金額">
+          <button class="icon" data-act="delItem" aria-label="刪除">✕</button>
+        </div>
+        <div class="calc">${isExpr(it.amount) ? (Number.isNaN(v) ? '算式看不懂' : '= $' + fmt(v)) : ''}</div>
+        <div class="row opts">
+          <select data-f="kind">${opt(kindOpts, it.kind)}</select>
+          ${S.showTimes ? `<select data-f="split">${opt([['equal','平均分'],['time','依時間分']], it.split)}</select>` : ''}
+          <label><input type="checkbox" data-f="fee" ${it.fee?'checked':''}>收服務費</label>
+        </div>
+        <div class="chips">
+          <button class="chip${all?' on':''}" data-act="allParts">全部人</button>
+          ${P.map(p => `<button class="chip${!all && parts.includes(p.id)?' on':''}" data-act="togglePart" data-pid="${p.id}">${esc(nameOf(p.id))}</button>`).join('')}
+        </div>
+      </div>`; }).join('')}
+    <div class="grid2">
+      <button class="ghost" data-act="addItem">＋ 大家一起分</button>
+      <button class="ghost" data-act="addPersonal">＋ 個人點的</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3</span>服務費、低消、進位</h2>
+    <div class="grid2">
+      <label class="f">服務費 %<input data-sf="feePct" inputmode="decimal" value="${esc(S.feePct)}"></label>
+      <label class="f">每人低消（沒有就空白）<input data-sf="minSpend" inputmode="decimal" value="${esc(S.minSpend)}" placeholder="例如 150"></label>
+      <label class="f">收據實際總額（選填）<input data-sf="receipt" inputmode="decimal" value="${esc(S.receipt)}" placeholder="跟收據對不上時填"></label>
+      <label class="f">金額怎麼取整
+        <select data-sf="rounding">${opt([['yuan','到 1 元（總額剛好）'],['round10','四捨五入到 10 元'],['ceil10','無條件進位到 10 元']], S.rounding)}</select>
+      </label>
+    </div>
+    <div class="small muted" style="margin-top:8px">低消：「餐點飲料」加起來不到「低消 × 人數」時，差額會自動大家平分。</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span>誰付錢</h2>
+    <div class="seg">
+      ${[['single','一人先付'],['multi','好幾個人付'],['self','各付各的']].map(([k, t]) =>
+        `<button class="${S.pay.mode===k?'on':''}" data-act="payMode" data-mode="${k}">${t}</button>`).join('')}
+    </div>
+    <div style="margin-top:10px">
+    ${S.pay.mode === 'single' ? `
+      <label class="f">誰先刷卡 / 付現
+        <select data-pf="payer">${P.map(p => `<option value="${p.id}"${p.id===S.pay.payer?' selected':''}>${esc(nameOf(p.id))}</option>`).join('')}</select>
+      </label>
+      <label class="f" style="margin-top:8px">${esc(nameOf(S.pay.payer))} 的收款資訊（選填，會附在結果裡）
+        <input data-pf="info" data-pid="${S.pay.payer}" value="${esc(S.pay.info[S.pay.payer] || '')}" placeholder="LINE Pay / 街口 / 銀行代碼+帳號">
+      </label>` : ''}
+    ${multi ? `
+      <div class="small muted" style="margin-bottom:6px">填每個人在櫃台付了多少，沒付就空白。</div>
+      ${P.map(p => `
+        <div class="row">
+          <span class="grow">${esc(nameOf(p.id))}</span>
+          <input style="width:38%" data-pf="paid" data-pid="${p.id}" inputmode="decimal" value="${esc(S.pay.paid[p.id] || '')}" placeholder="付了 $">
+        </div>
+        ${(num(S.pay.paid[p.id]) || 0) > 0 ? `<div class="row"><input class="small" data-pf="info" data-pid="${p.id}" value="${esc(S.pay.info[p.id] || '')}" placeholder="${esc(nameOf(p.id))} 的收款資訊（選填）"></div>` : ''}
+      `).join('')}` : ''}
+    ${S.pay.mode === 'self' ? `<div class="small muted">每個人直接把自己的金額付給櫃台，不用互相轉帳。</div>` : ''}
+    </div>
+  </div>
+
+  <div class="card" id="result"></div>
+  `;
+  renderResults();
+}
+
+function renderResults(){
+  const r = compute(S), P = S.people;
+  $('#barTotal').textContent = '$' + fmt(r.billTotal);
+  $('#barSub').textContent = P.length ? `平均 $${fmt(r.billTotal / P.length)}` : '';
+  const el = $('#result'); if (!el) return;
+
+  const extra = [];
+  if (r.feeTotal) extra.push(`服務費 $${fmt(r.feeTotal)}`);
+  if (r.minShort > 0) extra.push(`低消補差 $${fmt(r.minShort)}`);
+  if (r.adjust) extra.push(`依收據調整 ${r.adjust > 0 ? '+' : ''}$${fmt(r.adjust)}`);
+  const diff = r.collected - r.billTotal;
+
+  el.innerHTML = `
+    <h2><span class="n">✓</span>結果</h2>
+    <div class="total">$${fmt(r.billTotal)}</div>
+    <div class="small muted">${extra.join('　') || '　'}</div>
+    ${r.warns.map(w => `<div class="warn">⚠️ ${esc(w)}</div>`).join('')}
+    ${diff ? `<div class="small muted" style="margin-top:6px">取整後共收 $${fmt(r.collected)}，${diff > 0 ? '多' : '少'} $${fmt(Math.abs(diff))}${S.pay.mode === 'single' ? `（${diff > 0 ? '給' : '由'} ${esc(nameOf(r.payer))}）` : ''}</div>` : ''}
+    <div style="margin-top:6px">
+    ${P.map(p => {
+      const m = r.mins ? r.mins[p.id] : null;
+      return `
+      <div class="share">
+        <div class="nm">${esc(nameOf(p.id))}
+          ${m !== null ? `<span class="small muted">　${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}m</span>` : ''}
+          ${r.detail[p.id].length ? `<details class="det"><summary>看明細 ▾</summary>
+            ${r.detail[p.id].map(d => `<div class="det-row"><span>${esc(d.name)}${d.fee?'（含服務費）':''}</span><span>$${(d.v * r.ratio).toFixed(1)}</span></div>`).join('')}
+          </details>` : ''}
+        </div>
+        <div class="amtv">$${fmt(r.share[p.id])}</div>
+      </div>`; }).join('')}
+    </div>
+    ${r.transfers.length ? `
+      <h2 style="margin-top:14px">💸 轉帳</h2>
+      ${r.transfers.map(t => `<div class="tf"><span>${esc(nameOf(t.from))}</span><span class="arrow">→</span><span>${esc(nameOf(t.to))}</span><span class="a">$${fmt(t.amt)}</span></div>`).join('')}` : ''}
+    <div class="btns">
+      <button class="primary" data-act="copyText">複製文字</button>
+      <button data-act="share">分享…</button>
+      <button data-act="copyLink">複製帳單連結</button>
+      <button data-act="saveHist">存到紀錄</button>
+    </div>
+    <div class="small muted" style="margin-top:8px">「帳單連結」朋友打開就能看到同一份帳單和明細。</div>
+  `;
+}
+
+/* ---------- 文字結果 ---------- */
+function buildText(){
+  const r = compute(S), L = [];
+  L.push(`🎤 ${S.title || 'KTV'}｜${(S.date || today()).replace(/-/g, '/')}`);
+  L.push(`總額 $${fmt(r.billTotal)}` + (r.feeTotal ? `（含服務費 $${fmt(r.feeTotal)}）` : ''));
+  L.push('—————');
+  S.people.forEach(p => L.push(`${nameOf(p.id)}：$${fmt(r.share[p.id])}`));
+  if (S.pay.mode === 'self'){
+    L.push('', '各自付給櫃台 🙏');
+  } else if (r.transfers.length){
+    L.push('', '💸 轉帳');
+    r.transfers.forEach(t => L.push(`${nameOf(t.from)} → ${nameOf(t.to)}  $${fmt(t.amt)}`));
+    const tos = [...new Set(r.transfers.map(t => t.to))];
+    tos.forEach(id => { const inf = (S.pay.info[id] || '').trim(); if (inf) L.push(`${nameOf(id)} 收款：${inf}`); });
+  }
+  return L.join('\n');
+}
+
+function encodeBill(){
+  const bytes = new TextEncoder().encode(JSON.stringify(S));
+  let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeBill(str){
+  const b = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))));
+}
+const billLink = () => location.href.split('#')[0] + '#d=' + encodeBill();
+
+async function copy(text, msg){
+  try { await navigator.clipboard.writeText(text); }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch(_){} ta.remove();
+  }
+  toast(msg);
+}
+
+/* ---------- 紀錄 ---------- */
+function hasContent(b){ return b.items.some(i => num(i.amount) > 0); }
+function saveHistory(silent){
+  if (!hasContent(S)){ if (!silent) toast('還沒有金額，先不存'); return; }
+  const h = store.get('ktv.history', []).filter(x => x.bill.id !== S.id);
+  h.unshift({savedAt: Date.now(), total: compute(S).billTotal, bill: JSON.parse(JSON.stringify(S))});
+  store.set('ktv.history', h.slice(0, 50));
+  if (!silent) toast('已存到紀錄');
+}
+function renderHistory(){
+  const h = store.get('ktv.history', []);
+  $('#histList').innerHTML = h.length ? h.map((x, i) => `
+    <div class="hist">
+      <div class="grow" data-act="loadHist" data-i="${i}">
+        <b>${esc(x.bill.title || 'KTV')}</b> <span class="small muted">${esc(x.bill.date)}</span><br>
+        <span class="small muted">${x.bill.people.length} 人 · $${fmt(x.total)}</span>
+      </div>
+      <button class="icon" data-act="delHist" data-i="${i}" aria-label="刪除">🗑</button>
+    </div>`).join('') : '<p class="muted">還沒有紀錄。</p>';
+}
+
+function rememberNames(){
+  let changed = false;
+  S.people.forEach(p => { const n = p.name.trim(); if (n && !friends.includes(n)){ friends.push(n); changed = true; } });
+  if (changed) store.set('ktv.friends', friends);
+}
+
+/* ---------- 事件 ---------- */
+function onField(e){
+  const el = e.target;
+  const val = el.type === 'checkbox' ? el.checked : el.value;
+  const {sf, f, pf, pid} = el.dataset;
+  if (sf){
+    S[sf] = val;
+    save();
+    if (sf === 'showTimes') render(); else renderResults();
+    return;
+  }
+  const pEl = el.closest('[data-person]'), iEl = el.closest('[data-item]');
+  if (f && pEl){
+    const p = S.people.find(x => x.id === pEl.dataset.person); p[f] = val;
+    if (f === 'name'){
+      const n = val.trim();
+      if (n && payInfoBook[n] && !S.pay.info[p.id]) S.pay.info[p.id] = payInfoBook[n];
+    }
+    save(); renderResults(); return;
+  }
+  if (f && iEl){
+    const it = S.items.find(x => x.id === iEl.dataset.item); it[f] = val;
+    if (f === 'kind'){ it.split = val === 'room' ? 'time' : 'equal'; save(); render(); return; }
+    if (f === 'amount'){
+      const v = num(val), c = iEl.querySelector('.calc');
+      c.textContent = isExpr(val) ? (Number.isNaN(v) ? '算式看不懂' : '= $' + fmt(v)) : '';
+    }
+    save(); renderResults(); return;
+  }
+  if (pf === 'payer'){ S.pay.payer = val; save(); render(); return; }
+  if (pf === 'paid'){
+    S.pay.paid[pid] = val; save(); renderResults();
+    return;
+  }
+  if (pf === 'info'){
+    S.pay.info[pid] = val;
+    const n = nameOf(pid); if (S.people.find(p => p.id === pid)?.name.trim()){ payInfoBook[n] = val; store.set('ktv.payinfo', payInfoBook); }
+    save(); renderResults(); return;
+  }
+}
+const isToggleLike = el => el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'date' || el.type === 'time';
+document.addEventListener('input', e => { if (!isToggleLike(e.target)) onField(e); });
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (isToggleLike(el)) return onField(e);
+  if (el.dataset.f === 'name'){ rememberNames(); render(); }       // 名字打完才更新各處的名字
+  else if (el.dataset.pf === 'paid'){ render(); }                  // 打完金額才顯示收款資訊欄
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  const pEl = b.closest('[data-person]'), iEl = b.closest('[data-item]');
+  const it = iEl && S.items.find(x => x.id === iEl.dataset.item);
+  switch (act){
+    case 'addPerson': S.people.push(newPerson()); break;
+    case 'addFriend': {
+      const name = b.dataset.name;
+      const empty = S.people.find(p => !p.name.trim());
+      if (empty) empty.name = name; else S.people.push(newPerson(name));
+      const p = S.people.find(x => x.name === name);
+      if (payInfoBook[name] && !S.pay.info[p.id]) S.pay.info[p.id] = payInfoBook[name];
+      break;
+    }
+    case 'delFriend': e.stopPropagation(); friends = friends.filter(n => n !== b.dataset.name); store.set('ktv.friends', friends); break;
+    case 'delPerson': {
+      if (S.people.length <= 1){ toast('至少要有一個人'); return; }
+      const id = pEl.dataset.person;
+      S.people = S.people.filter(p => p.id !== id);
+      S.items.forEach(i => { if (Array.isArray(i.parts)) i.parts = i.parts.filter(x => x !== id); });
+      delete S.pay.paid[id]; delete S.pay.info[id];
+      if (S.pay.payer === id) S.pay.payer = S.people[0].id;
+      break;
+    }
+    case 'addItem': S.items.push({id: uid(), name: '', amount: '', kind: 'food', split: 'equal', fee: true, parts: 'all'}); break;
+    case 'addPersonal': S.items.push({id: uid(), name: '個人點的', amount: '', kind: 'food', split: 'equal', fee: true, parts: []}); break;
+    case 'delItem': S.items = S.items.filter(x => x !== it); break;
+    case 'allParts': it.parts = 'all'; break;
+    case 'togglePart': {
+      const pid = b.dataset.pid, all = S.people.map(p => p.id);
+      let cur = it.parts === 'all' ? [] : partsOf(it);
+      cur = cur.includes(pid) ? cur.filter(x => x !== pid) : [...cur, pid];
+      it.parts = cur.length === all.length ? 'all' : cur;
+      break;
+    }
+    case 'payMode': S.pay.mode = b.dataset.mode; break;
+    case 'copyText': copy(buildText(), '已複製，可以貼到 LINE 了'); return;
+    case 'copyLink': copy(billLink(), '帳單連結已複製'); return;
+    case 'share': {
+      const text = buildText();
+      if (navigator.share) navigator.share({title: 'KTV 分帳', text, url: billLink()}).catch(() => {});
+      else copy(text + '\n\n' + billLink(), '已複製（文字＋連結）');
+      return;
+    }
+    case 'saveHist': saveHistory(false); return;
+    case 'newBill':
+      if (!confirm('開一張新帳單？目前這張會自動存到紀錄。')) return;
+      saveHistory(true);
+      { const keep = S.pay.mode; S = newBill(); S.pay.mode = keep; }
+      toast('新帳單');
+      break;
+    case 'openHist': renderHistory(); $('#histDlg').showModal(); return;
+    case 'closeHist': $('#histDlg').close(); return;
+    case 'loadHist': {
+      const h = store.get('ktv.history', []), x = h[+b.dataset.i]; if (!x) return;
+      saveHistory(true);
+      S = JSON.parse(JSON.stringify(x.bill));
+      $('#histDlg').close(); toast('已載入');
+      break;
+    }
+    case 'delHist': {
+      if (!confirm('刪除這筆紀錄？')) return;
+      const h = store.get('ktv.history', []); h.splice(+b.dataset.i, 1); store.set('ktv.history', h);
+      renderHistory(); return;
+    }
+    default: return;
+  }
+  save(); render();
+});
+
+/* ---------- 開啟分享連結 ---------- */
+(function loadFromHash(){
+  const m = location.hash.match(/^#d=(.+)$/);
+  if (!m) return;
+  try {
+    const b = decodeBill(m[1]);
+    if (b && Array.isArray(b.people) && Array.isArray(b.items) && b.pay){
+      saveHistory(true);
+      S = b; save();
+      setTimeout(() => toast('已打開分享的帳單'), 300);
+    }
+  } catch(e){ setTimeout(() => toast('連結壞掉了，打不開'), 300); }
+  history.replaceState(null, '', location.pathname + location.search);
+})();
+
+render();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
